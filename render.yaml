@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: wishlist-backend
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health/ready
+    dockerfilePath: src/WishlistBackend.Api/Dockerfile
+    dockerContext: .
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: MIGRATION__MODE
+        value: ApplyAndRun
+      - key: POSTGRES_CONNECTION
+        fromDatabase:
+          name: wishlist-db
+          property: connectionString
+      - key: JWT__ISSUER
+        value: WishlistBackend
+      - key: JWT__AUDIENCE
+        value: WishlistAdmin
+      - key: JWT__SIGNING_KEY
+        sync: false
+      - key: BREVO__API_KEY
+        sync: false
+      - key: BREVO__SENDER_EMAIL
+        sync: false
+      - key: BREVO__SENDER_NAME
+        value: Wishlist Admin
+
+databases:
+  - name: wishlist-db
+    plan: starter

@@ -1,0 +1,31 @@
+# Build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+.vs/
+*.binlog
+
+# Environment / secrets
+.env.local
+.env
+*.env
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.DotSettings.user
+
+# Test / coverage
+TestResults/
+coverage/
+*.trx
+*.coverage
+*.cobertura.xml
+
+# OS
+.DS_Store
+Thumbs.db
