@@ -66,8 +66,9 @@ public sealed class DatabaseHealthService : IDisposable
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
             // Lightweight SQL round-trip to confirm the database is reachable.
+            // EF projects a scalar column named "Value", so alias it explicitly.
             var one = await db.Database
-                .SqlQueryRaw<int>("SELECT 1")
+                .SqlQueryRaw<int>("SELECT 1 AS \"Value\"")
                 .FirstOrDefaultAsync(ct);
 
             _cached = one == 1
