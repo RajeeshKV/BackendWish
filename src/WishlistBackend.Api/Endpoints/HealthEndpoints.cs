@@ -7,17 +7,19 @@ public static class HealthEndpoints
 {
     public static void MapHealthEndpoints(this WebApplication app)
     {
-        app.MapMethods("/health", new[] { "GET", "OPTIONS" }, async (
+        app.MapMethods("/health", new[] { "GET", "HEAD" }, async (
             HttpContext context,
             DatabaseHealthService health,
             CancellationToken ct) =>
         {
-            if (HttpMethods.IsOptions(context.Request.Method))
+            var result = await health.GetAsync(ct);
+
+            // HEAD mirrors GET's status but returns no body.
+            if (HttpMethods.IsHead(context.Request.Method))
             {
-                return Results.NoContent();
+                return Results.Ok();
             }
 
-            var result = await health.GetAsync(ct);
             return Results.Ok(result);
         });
     }
