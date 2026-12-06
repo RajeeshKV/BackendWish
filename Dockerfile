@@ -3,6 +3,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 COPY Directory.Build.props ./
+COPY .editorconfig ./
 COPY src/WishlistBackend.Domain/WishlistBackend.Domain.csproj src/WishlistBackend.Domain/
 COPY src/WishlistBackend.Application/WishlistBackend.Application.csproj src/WishlistBackend.Application/
 COPY src/WishlistBackend.Infrastructure/WishlistBackend.Infrastructure.csproj src/WishlistBackend.Infrastructure/
