@@ -36,6 +36,15 @@ public static class ApiDependencyInjection
 
         services.AddAuthorization();
 
+        var cors = configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>()
+            ?? new CorsOptions();
+        var origins = cors.AllowedOrigins
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        services.AddCors(options => options.AddPolicy(
+            CorsOptions.PolicyName,
+            policy => policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
+
         services.AddEndpointsApiExplorer();
         services.AddSwaggerGen(options =>
         {

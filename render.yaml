@@ -28,6 +28,8 @@ services:
         sync: false
       - key: BREVO__SENDER_NAME
         value: Wishlist Admin
+      - key: Cors__AllowedOrigins
+        sync: false
 
 databases:
   - name: wishlist-db

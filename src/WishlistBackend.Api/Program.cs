@@ -36,6 +36,8 @@ app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.Health
 app.UseSwagger();
 app.UseSwaggerUI();
 
+app.UseCors(CorsOptions.PolicyName);
+
 app.UseAuthentication();
 app.UseAuthorization();
 

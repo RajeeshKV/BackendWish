@@ -45,6 +45,7 @@ Startup applies committed EF migrations before serving (default `Migration:Mode=
 | `Brevo__SenderEmail` / `Brevo__SenderName` | OTP sender identity |
 | `Cache__Environment` | Cache namespace segment (e.g. `prod`) |
 | `Cache__ProductTtl` | Safety-net TTL (default 5m) |
+| `Cors__AllowedOrigins` | Comma-separated allowed frontend origins |
 | `Migration__Mode` | `ApplyAndRun` / `ApplyOnly` / `Disabled` |
 | `PORT` | HTTP bind port (Render provides) |
 
