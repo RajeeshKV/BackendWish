@@ -32,5 +32,13 @@ public sealed class AdminRepository : IAdminRepository
     public async Task AddOtpAsync(PasswordResetOtp otp, CancellationToken ct = default) =>
         await _db.PasswordResetOtps.AddAsync(otp, ct);
 
+    public async Task AddRefreshTokenAsync(RefreshToken token, CancellationToken ct = default) =>
+        await _db.RefreshTokens.AddAsync(token, ct);
+
+    public Task<RefreshToken?> GetRefreshTokenByHashAsync(string tokenHash, CancellationToken ct = default) =>
+        _db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == tokenHash, ct);
+
     public void Update(AdminUser admin) => _db.AdminUsers.Update(admin);
+
+    public void UpdateRefreshToken(RefreshToken token) => _db.RefreshTokens.Update(token);
 }

@@ -10,4 +10,8 @@ public interface IAuthService
     Task ResetPasswordAsync(ResetPasswordRequest request, CancellationToken ct = default);
 
     Task<Guid> BootstrapAsync(BootstrapRequest request, CancellationToken ct = default);
+
+    Task<RefreshResponse> RefreshAsync(RefreshRequest request, CancellationToken ct = default);
+
+    Task LogoutAsync(LogoutRequest request, CancellationToken ct = default);
 }

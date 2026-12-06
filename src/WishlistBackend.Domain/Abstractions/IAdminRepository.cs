@@ -17,5 +17,11 @@ public interface IAdminRepository
 
     Task AddOtpAsync(PasswordResetOtp otp, CancellationToken ct = default);
 
+    Task AddRefreshTokenAsync(RefreshToken token, CancellationToken ct = default);
+
+    Task<RefreshToken?> GetRefreshTokenByHashAsync(string tokenHash, CancellationToken ct = default);
+
     void Update(AdminUser admin);
+
+    void UpdateRefreshToken(RefreshToken token);
 }

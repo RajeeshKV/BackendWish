@@ -39,7 +39,16 @@ export interface ProductInput {
 
 export interface LoginResponse {
   token: string;
-  expiresAt: string;     // ISO-8601 UTC
+  expiresAt: string;
+  refreshToken: string;
+  refreshExpiresAt: string;
+}
+
+export interface RefreshResponse {
+  token: string;
+  expiresAt: string;
+  refreshToken: string;     // rotated; store the new one
+  refreshExpiresAt: string;
 }
 
 export interface BootstrapRequest {
@@ -111,6 +120,23 @@ Always `202 Accepted` (no account enumeration). Sends a 6-digit OTP via Brevo em
 { "username": "admin", "code": "123456", "newPassword": "new-secret" }
 // 204 on success
 // 400 { "message": "Invalid or expired code." }
+```
+
+#### `POST /api/admin/refresh`
+Exchange a refresh token for a new access token. The refresh token is **rotated** (single-use).
+```jsonc
+// request
+{ "refreshToken": "<refresh>" }
+// 200
+{ "token": "<new jwt>", "expiresAt": "…", "refreshToken": "<new refresh>", "refreshExpiresAt": "…" }
+// 401 invalid/expired refresh token
+```
+
+#### `POST /api/admin/logout`
+Revokes the refresh token.
+```jsonc
+{ "refreshToken": "<refresh>" }
+// 204
 ```
 
 ### Admin (JWT required)
@@ -246,6 +272,18 @@ export const login = (username: string, password: string) =>
     body: JSON.stringify({ username, password }),
   });
 
+export const refresh = (refreshToken: string) =>
+  api<RefreshResponse>("/api/admin/refresh", {
+    method: "POST",
+    body: JSON.stringify({ refreshToken }),
+  });
+
+export const logout = (refreshToken: string) =>
+  api<void>("/api/admin/logout", {
+    method: "POST",
+    body: JSON.stringify({ refreshToken }),
+  });
+
 export const forgotPassword = (username: string) =>
   api<void>("/api/admin/forgot-password", {
     method: "POST",
@@ -326,8 +364,10 @@ export function ProductList() {
 ### 4.4 Admin auth + protected CRUD
 
 ```tsx
-// Login
-await login(username, password).then((r) => setToken(r.token));
+// Login — store both tokens
+const r = await login(username, password);
+setToken(r.token);                       // access token (Authorization header)
+setRefreshToken(r.refreshToken);         // persisted (e.g. localStorage)
 
 // Create
 await createProduct({ imageUrl, name, url, code });   // code is uppercased server-side
@@ -337,7 +377,10 @@ await updateProduct(id, { imageUrl, name, url, code });
 await deleteProduct(id);
 ```
 
-Handle `401` by clearing the token and routing to `/login`. Tokens are short-lived; there is **no refresh endpoint** — re-login on expiry.
+**Refresh flow:** access tokens are short-lived. On a `401`, call `refresh(refreshToken)`,
+store the returned `token` + rotated `refreshToken`, then retry the original request once.
+If refresh returns `401`, the session is truly expired — clear tokens and route to `/login`.
+`logout(refreshToken)` revokes the refresh token server-side.
 
 ### 4.5 Optional: TanStack Query with cache invalidation
 
@@ -385,5 +428,5 @@ export function useSaveProduct() {
 2. Copy `client.ts`, `wishlist.ts`, `types.ts`.
 3. First run: `POST /api/admin/bootstrap` to create the initial admin (one-time).
 4. Public page: `ProductList` with search + pagination.
-5. Admin: login → store token → CRUD forms → logout on 401.
+5. Admin: login → store access + refresh tokens → on 401 refresh & retry → CRUD → logout on refresh failure.
 6. Handle `400` validation (`errors` map) inline on the form.

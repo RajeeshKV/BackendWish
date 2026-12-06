@@ -11,6 +11,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<Product> Products => Set<Product>();
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
     public DbSet<PasswordResetOtp> PasswordResetOtps => Set<PasswordResetOtp>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<InvalidationOutbox> InvalidationOutbox => Set<InvalidationOutbox>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -56,6 +56,8 @@ Startup applies committed EF migrations before serving (default `Migration:Mode=
 | GET | `/api/products/?page=&size=&code=` | public |
 | POST | `/api/admin/bootstrap` | public (one-time) |
 | POST | `/api/admin/login` | public |
+| POST | `/api/admin/refresh` | public (refresh token) |
+| POST | `/api/admin/logout` | public (refresh token) |
 | POST | `/api/admin/forgot-password` | public |
 | POST | `/api/admin/reset-password` | public |
 | GET | `/api/admin/products/` | JWT |

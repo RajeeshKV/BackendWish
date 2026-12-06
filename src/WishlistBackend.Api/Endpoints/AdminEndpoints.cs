@@ -47,6 +47,30 @@ public static class AdminEndpoints
             }
         });
 
+        group.MapPost("/refresh", async (
+            RefreshRequest request,
+            IAuthService service,
+            CancellationToken ct) =>
+        {
+            try
+            {
+                return Results.Ok(await service.RefreshAsync(request, ct));
+            }
+            catch (Domain.Common.DomainException)
+            {
+                return Results.Unauthorized();
+            }
+        });
+
+        group.MapPost("/logout", async (
+            LogoutRequest request,
+            IAuthService service,
+            CancellationToken ct) =>
+        {
+            await service.LogoutAsync(request, ct);
+            return Results.NoContent();
+        });
+
         group.MapPost("/forgot-password", async (
             ForgotPasswordRequest request,
             IAuthService service,

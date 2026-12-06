@@ -8,4 +8,5 @@ public sealed class AuthOptions
     public int MaxFailedAttempts { get; set; } = 5;
     public TimeSpan OtpLifetime { get; set; } = TimeSpan.FromMinutes(10);
     public int OtpMaxAttempts { get; set; } = 5;
+    public TimeSpan RefreshTokenLifetime { get; set; } = TimeSpan.FromDays(7);
 }
