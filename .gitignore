@@ -8,6 +8,9 @@ obj/
 .vs/
 *.binlog
 
+# Local dotnet tools
+.tools/
+
 # Environment / secrets
 .env.local
 .env
