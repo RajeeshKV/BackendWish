@@ -121,6 +121,29 @@ public sealed class ProductService : IProductService
         return Map(product);
     }
 
+    public async Task<IReadOnlyList<ProductDto>> ImportAsync(
+        IReadOnlyList<ProductInput> inputs,
+        CancellationToken ct = default)
+    {
+        var now = _clock.UtcNow;
+        var products = inputs.Select(input => new Product
+        {
+            ImageUrl = input.ImageUrl,
+            Name = input.Name,
+            Url = input.Url,
+            Code = ProductCode.Create(input.Code),
+            CreatedAt = now,
+        }).ToList();
+
+        foreach (var product in products)
+        {
+            await _products.AddAsync(product, ct);
+        }
+
+        await CommitInvalidationAsync(ct);
+        return products.Select(Map).ToList();
+    }
+
     public async Task<ProductDto> UpdateAsync(Guid id, ProductInput input, CancellationToken ct = default)
     {
         var product = await _products.GetByIdAsync(id, ct)

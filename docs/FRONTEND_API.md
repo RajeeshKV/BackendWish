@@ -165,6 +165,19 @@ Same query/params as public list. Returns `Paged<Product>`.
 // 400 validation problem
 ```
 
+#### `POST /api/admin/products/import`
+Bulk-insert products from a JSON array (max 500). All-or-nothing; single cache invalidation.
+```jsonc
+// request — array of ProductInput
+[
+  { "imageUrl": "https://…", "name": "Kurti Set", "url": "https://…", "code": "KURTI101" },
+  { "imageUrl": "https://…", "name": "Saree",     "url": "https://…", "code": "SAREE202" }
+]
+// 201 Created
+{ "count": 2, "items": [ { "id": "…", "code": "KURTI101", "…": "…" }, … ] }
+// 400 validation problem  (errors keyed by array index, e.g. "1": ["Code must be alphanumeric."])
+```
+
 #### `PUT /api/admin/products/{id}`
 Same body as create.
 ```jsonc
@@ -300,6 +313,12 @@ export const createProduct = (input: ProductInput) =>
   api<Product>("/api/admin/products/", {
     method: "POST",
     body: JSON.stringify(input),
+  });
+
+export const importProducts = (inputs: ProductInput[]) =>
+  api<{ count: number; items: Product[] }>("/api/admin/products/import", {
+    method: "POST",
+    body: JSON.stringify(inputs),
   });
 
 export const updateProduct = (id: string, input: ProductInput) =>

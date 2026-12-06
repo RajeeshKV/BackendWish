@@ -11,6 +11,10 @@ public interface IProductService
 
     Task<ProductDto> CreateAsync(ProductInput input, CancellationToken ct = default);
 
+    Task<IReadOnlyList<ProductDto>> ImportAsync(
+        IReadOnlyList<ProductInput> inputs,
+        CancellationToken ct = default);
+
     Task<ProductDto> UpdateAsync(Guid id, ProductInput input, CancellationToken ct = default);
 
     Task DeleteAsync(Guid id, CancellationToken ct = default);
