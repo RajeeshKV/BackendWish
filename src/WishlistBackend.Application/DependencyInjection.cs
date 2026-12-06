@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using WishlistBackend.Application.Auth;
 using WishlistBackend.Application.Caching;
 using WishlistBackend.Application.Products;
@@ -26,8 +27,12 @@ public static class DependencyInjection
             .Validate(o => o.MaxFailedAttempts > 0, "Auth:MaxFailedAttempts must be positive.")
             .Validate(o => o.OtpLifetime > TimeSpan.Zero, "Auth:OtpLifetime must be positive.")
             .ValidateOnStart();
-
         services.AddValidatorsFromAssemblyContaining<ProductInputValidator>();
+
+        // Expose bound options as concrete services for direct constructor injection.
+        services.AddSingleton(resolver => resolver.GetRequiredService<IOptions<CacheOptions>>().Value);
+        services.AddSingleton(resolver => resolver.GetRequiredService<IOptions<AuthOptions>>().Value);
+
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<IAuthService, AuthService>();
 
