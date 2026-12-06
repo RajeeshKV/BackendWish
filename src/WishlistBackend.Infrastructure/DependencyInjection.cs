@@ -7,6 +7,7 @@ using WishlistBackend.Domain.Abstractions;
 using WishlistBackend.Infrastructure.Auth;
 using WishlistBackend.Infrastructure.Caching;
 using WishlistBackend.Infrastructure.Email;
+using WishlistBackend.Infrastructure.Health;
 using WishlistBackend.Infrastructure.Persistence;
 using WishlistBackend.Infrastructure.Persistence.Repositories;
 using WishlistBackend.Infrastructure.Time;
@@ -62,6 +63,8 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IEmailSender, BrevoEmailSender>();
+
+        services.AddSingleton<DatabaseHealthService>();
 
         return services;
     }

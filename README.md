@@ -61,6 +61,7 @@ Startup applies committed EF migrations before serving (default `Migration:Mode=
 | GET | `/api/admin/products/` | JWT |
 | POST/PUT/DELETE | `/api/admin/products/[/{id}]` | JWT |
 | GET | `/health/live`, `/health/ready` | public |
+| GET/OPTIONS | `/health` | public |
 
 Search: exact `code` matches first, then partial (`ILIKE %code%`), each `created_at DESC`, paginated.
 

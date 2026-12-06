@@ -43,6 +43,7 @@ app.UseAuthorization();
 
 app.MapProductEndpoints();
 app.MapAdminEndpoints();
+app.MapHealthEndpoints();
 
 await app.ApplyMigrationsAsync();
 await app.RunAsync();
