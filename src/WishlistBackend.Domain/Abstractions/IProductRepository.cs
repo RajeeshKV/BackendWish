@@ -7,11 +7,7 @@ public interface IProductRepository
 {
     Task<Product?> GetByIdAsync(Guid id, CancellationToken ct = default);
 
-    Task<(IReadOnlyList<Product> Items, int Total)> GetPageAsync(
-        int page,
-        int size,
-        string? code,
-        CancellationToken ct = default);
+    Task<List<Product>> GetAllAsync(CancellationToken ct = default);
 
     Task AddAsync(Product product, CancellationToken ct = default);
 

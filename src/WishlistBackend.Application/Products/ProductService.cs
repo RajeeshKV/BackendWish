@@ -11,13 +11,13 @@ using WishlistBackend.Domain.ValueObjects;
 namespace WishlistBackend.Application.Products;
 
 /// <summary>
-/// Cache-aside orchestration for products. Reads are served from the in-memory
-/// cache using generation-fenced keys; writes commit then bump the generation
-/// (fencing all prior entries) and durably enqueue the invalidation via the outbox.
+/// Full in-memory cache of all products. Loads once from DB, then all
+/// filtering (exact/partial code match) and pagination happens in-memory.
+/// Cache is invalidated by bumping the version on any write.
 /// </summary>
 public sealed class ProductService : IProductService
 {
-    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new();
+    private static readonly SemaphoreSlim LoadGate = new(1, 1);
 
     private readonly IProductRepository _products;
     private readonly IUnitOfWork _unitOfWork;
@@ -45,64 +45,23 @@ public sealed class ProductService : IProductService
         var size = Math.Clamp(query.Size, 1, _cacheOptions.MaxPageSize);
         var code = string.IsNullOrWhiteSpace(query.Code) ? null : query.Code.Trim().ToUpperInvariant();
 
-        var version = await _cache.GetVersionAsync(ct);
-        var key = code is null
-            ? CacheKeys.ProductPage(_cacheOptions.Environment, version, page, size)
-            : CacheKeys.ProductSearch(_cacheOptions.Environment, version, Hash(code), page, size);
+        var allProducts = await GetAllProductsAsync(ct);
+        var filtered = Filter(allProducts, code);
+        var total = filtered.Count;
+        var items = filtered
+            .Skip((page - 1) * size)
+            .Take(size)
+            .Select(Map)
+            .ToList();
 
-        var (hit, cached) = await _cache.TryGetAsync<PagedResult<ProductDto>>(key, ct);
-        if (hit && cached is not null)
-        {
-            return cached;
-        }
-
-        var gate = Gates.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(ct);
-        try
-        {
-            var (reread, rereadValue) = await _cache.TryGetAsync<PagedResult<ProductDto>>(key, ct);
-            if (reread && rereadValue is not null)
-            {
-                return rereadValue;
-            }
-
-            var (items, total) = await _products.GetPageAsync(page, size, code, ct);
-            var result = new PagedResult<ProductDto>(
-                items.Select(Map).ToList(), page, size, total);
-
-            await _cache.SetAsync(key, result, _cacheOptions.ProductTtl, ct);
-            return result;
-        }
-        finally
-        {
-            gate.Release();
-            if (gate.CurrentCount == 1)
-            {
-                Gates.TryRemove(key, out _);
-            }
-        }
+        return new PagedResult<ProductDto>(items, page, size, total);
     }
 
     public async Task<ProductDto?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
-        var version = await _cache.GetVersionAsync(ct);
-        var key = CacheKeys.ProductById(_cacheOptions.Environment, version, id);
-
-        var (hit, cached) = await _cache.TryGetAsync<ProductDto>(key, ct);
-        if (hit && cached is not null)
-        {
-            return cached;
-        }
-
-        var product = await _products.GetByIdAsync(id, ct);
-        if (product is null)
-        {
-            return null;
-        }
-
-        var dto = Map(product);
-        await _cache.SetAsync(key, dto, _cacheOptions.ProductTtl, ct);
-        return dto;
+        var allProducts = await GetAllProductsAsync(ct);
+        var product = allProducts.FirstOrDefault(p => p.Id == id);
+        return product is null ? null : Map(product);
     }
 
     public async Task<ProductDto> CreateAsync(ProductInput input, CancellationToken ct = default)
@@ -164,21 +123,59 @@ public sealed class ProductService : IProductService
         await CommitInvalidationAsync(ct);
     }
 
+    private async Task<List<Product>> GetAllProductsAsync(CancellationToken ct)
+    {
+        var version = await _cache.GetVersionAsync(ct);
+        var key = $"products:all:v{version}";
+
+        var (hit, cached) = await _cache.TryGetAsync<List<Product>>(key, ct);
+        if (hit && cached is not null)
+        {
+            return cached;
+        }
+
+        await LoadGate.WaitAsync(ct);
+        try
+        {
+            // Re-check after acquiring the gate
+            var (reread, rereadValue) = await _cache.TryGetAsync<List<Product>>(key, ct);
+            if (reread && rereadValue is not null)
+            {
+                return rereadValue;
+            }
+
+            var all = (await _products.GetAllAsync(ct)).ToList();
+            await _cache.SetAsync(key, all, _cacheOptions.ProductTtl, ct);
+            return all;
+        }
+        finally
+        {
+            LoadGate.Release();
+        }
+    }
+
+    private static List<Product> Filter(List<Product> all, string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            return all.OrderByDescending(p => p.CreatedAt).ToList();
+        }
+
+        // Exact matches first, then partial, each group CreatedAt DESC
+        return all
+            .Where(p => p.Code.Value == code || p.Code.Value.Contains(code, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => p.Code.Value == code ? 0 : 1)
+            .ThenByDescending(p => p.CreatedAt)
+            .ToList();
+    }
+
     private async Task CommitInvalidationAsync(CancellationToken ct)
     {
         await _unitOfWork.EnqueueInvalidationAsync(InvalidationType.ProductChanged, string.Empty, ct);
         await _unitOfWork.SaveChangesAsync(ct);
-
-        // Post-commit: fence all existing product keys and publish for other replicas.
         await _cache.BumpVersionAsync(ct);
     }
 
     private static ProductDto Map(Product p) =>
         new(p.Id, p.ImageUrl, p.Name, p.Url, p.Code.Value, p.CreatedAt, p.UpdatedAt);
-
-    private static string Hash(string value)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(value));
-        return Convert.ToHexString(bytes)[..16].ToLowerInvariant();
-    }
 }
